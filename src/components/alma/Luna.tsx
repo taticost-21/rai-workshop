@@ -1,4 +1,21 @@
+const lunaId = () => `luna-${Math.random().toString(36).slice(2, 7)}`;
+
 export function Luna({ size = 80, className = "" }: { size?: number; className?: string }) {
+  // IDs únicos para que múltiples instancias no colisionen
+  const id = typeof window !== "undefined" ? "" : "ssr";
+  const gradId = `lunaGrad${id}`;
+  const maskId = `lunaMask${id}`;
+  const filterId = `lunaSombra${id}`;
+
+  // Centro y radio del círculo principal
+  const cx = 40;
+  const cy = 40;
+  const r = 26;
+  // El círculo de máscara desplazado hacia la derecha crea la forma creciente
+  // Cuanto más a la derecha, más delgada la creciente
+  const maskOffsetX = 18;
+  const maskCx = cx + maskOffsetX;
+
   return (
     <svg
       width={size}
@@ -9,37 +26,61 @@ export function Luna({ size = 80, className = "" }: { size?: number; className?:
       className={className}
     >
       <defs>
-        <radialGradient id="lunaGrad" cx="40%" cy="35%" r="65%">
-          <stop offset="0%" stopColor="#E8CE8A" />
-          <stop offset="45%" stopColor="#C8A85D" />
-          <stop offset="100%" stopColor="#9A7A35" />
+        {/* Gradiente dorado: más claro en el borde iluminado (izquierda) */}
+        <radialGradient id={gradId} cx="30%" cy="32%" r="70%" gradientUnits="objectBoundingBox">
+          <stop offset="0%" stopColor="#F0DC9A" />
+          <stop offset="35%" stopColor="#D4AD62" />
+          <stop offset="75%" stopColor="#B8903A" />
+          <stop offset="100%" stopColor="#9A7528" />
         </radialGradient>
-        <filter id="lunaSombra" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="1" dy="2" stdDeviation="2" floodColor="#9A7A35" floodOpacity="0.3" />
+
+        {/* Máscara: el círculo de fondo recorta el principal → forma creciente */}
+        <mask id={maskId}>
+          {/* Área visible: círculo completo en blanco */}
+          <circle cx={cx} cy={cy} r={r} fill="white" />
+          {/* Área recortada: círculo desplazado en negro */}
+          <circle cx={maskCx} cy={cy} r={r + 1} fill="black" />
+        </mask>
+
+        <filter id={filterId} x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#7A5E1A" floodOpacity="0.35" />
         </filter>
       </defs>
-      {/* Forma de luna creciente */}
-      <path
-        d="M52 12 C52 12 62 22 62 40 C62 58 52 68 52 68 C52 68 32 66 26 52 C20 38 24 22 36 16 C42 13 48 11 52 12Z"
-        fill="url(#lunaGrad)"
-        filter="url(#lunaSombra)"
-        opacity="0.95"
+
+      {/* Sombra exterior suave */}
+      <circle
+        cx={cx}
+        cy={cy}
+        r={r}
+        fill="#C8A85D"
+        mask={`url(#${maskId})`}
+        filter={`url(#${filterId})`}
+        opacity="0.4"
       />
-      {/* Recorte interior para creciente */}
-      <path
-        d="M50 15 C50 15 44 20 42 30 C40 40 42 52 46 60 C40 62 30 60 25 52 C20 44 21 28 30 20 C38 13 48 13 50 15Z"
-        fill="#F2EDE6"
-        opacity="0.98"
+
+      {/* Luna creciente con gradiente dorado */}
+      <circle
+        cx={cx}
+        cy={cy}
+        r={r}
+        fill={`url(#${gradId})`}
+        mask={`url(#${maskId})`}
       />
-      {/* Brillos bordado */}
+
+      {/* Hilo de brillo superior — efecto bordado */}
       <path
-        d="M55 20 C57 22 59 28 59 35"
-        stroke="#E8CE8A"
-        strokeWidth="1"
+        d="M 26 22 Q 22 32 22 40 Q 22 50 27 58"
+        stroke="#F5E4A8"
+        strokeWidth="0.8"
         strokeLinecap="round"
-        opacity="0.6"
+        fill="none"
+        opacity="0.55"
+        mask={`url(#${maskId})`}
       />
-      <circle cx="57" cy="38" r="1" fill="#E8CE8A" opacity="0.5" />
+
+      {/* Punto de luz — detalle de hilo metálico */}
+      <circle cx="24" cy="34" r="1.2" fill="#F5E4A8" opacity="0.6" mask={`url(#${maskId})`} />
+      <circle cx="23" cy="46" r="0.8" fill="#F0DC9A" opacity="0.4" mask={`url(#${maskId})`} />
     </svg>
   );
 }
